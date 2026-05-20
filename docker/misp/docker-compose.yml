@@ -1,0 +1,72 @@
+# MISP - Open Source Threat Intelligence Platform
+# Docker Compose for SOC Home Lab
+version: '3.8'
+
+services:
+  misp:
+    image: ghcr.io/misp/misp:2.4.170
+    container_name: misp_misp_1
+    restart: unless-stopped
+    ports:
+      - "9001:443"
+    environment:
+      - MYSQL_HOSTNAME=misp_db
+      - MYSQL_DATABASE=misp
+      - MYSQL_USER=misp
+      - MYSQL_PASSWORD=MispLabDBPass123!
+      - MISP_ADMIN_EMAIL=admin@mem.gov.au
+      - MISP_ADMIN_PASSWORD=Test1234
+      - MISP_BASEURL=http://localhost:9001
+      - MISP_HOST=localhost
+      - REDIS_HOSTNAME=misp_redis
+      - DNS_NAME_SERVERS="8.8.8.8,1.1.1.1"
+    depends_on:
+      misp_db:
+        condition: service_healthy
+      misp_redis:
+        condition: service_started
+    volumes:
+      - misp_misp:/var/www/MISP/App/webroot/upload
+      - misp_logs:/var/www/MISP/app/tmp/logs
+      - misp_attachments:/var/www/MISP/app/tmp/files
+      - misp_galaxy:/var/www/MISP/app/htdocs/webroot/img/correlations
+    networks:
+      - misp_network
+
+  misp_db:
+    image: mysql:8.0
+    container_name: misp_db
+    restart: unless-stopped
+    environment:
+      - MYSQL_ROOT_PASSWORD=MispRootPass123!
+      - MYSQL_DATABASE=misp
+      - MYSQL_USER=misp
+      - MYSQL_PASSWORD=MispLabDBPass123!
+    volumes:
+      - misp_db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - misp_network
+
+  misp_redis:
+    image: redis:7-bullseye
+    container_name: misp_redis
+    restart: unless-stopped
+    networks:
+      - misp_network
+
+volumes:
+  misp_misp:
+  misp_logs:
+  misp_attachments:
+  misp_galaxy:
+  misp_db_data:
+
+networks:
+  misp_network:
+    driver: bridge
+    name: misp_network

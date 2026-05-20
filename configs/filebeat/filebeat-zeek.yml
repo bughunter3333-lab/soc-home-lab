@@ -1,0 +1,40 @@
+# Filebeat configuration for Zeek network logs
+filebeat.inputs:
+  - type: log
+    enabled: true
+    paths:
+      - /opt/zeek/logs/current/*.log
+    json.keys_under_root: true
+    json.add_error_key: true
+    json.message_key: line
+    fields:
+      log.type: zeek
+      service: siem
+    fields_under_root: true
+
+# Alternative: use zeek module
+filebeat.modules:
+  - module: zeek
+    all:
+      var.input: "log"
+      var.paths:
+        - /opt/zeek/logs/current/*.log
+
+output.elasticsearch:
+  hosts: ["localhost:9200"]
+  username: elastic
+  password: ElasticPass123!
+  ssl.enabled: false
+
+setup.kibana:
+  host: "localhost:5601"
+
+setup.ilm.enabled: false
+setup.template.enabled: true
+setup.template.name: "zeek-soc-lab"
+setup.template.pattern: "zeek-soc-lab-*"
+
+processors:
+  - add_host_metadata:
+      when.not.contains.tags: forwarded
+  - add_cloud_metadata: ~

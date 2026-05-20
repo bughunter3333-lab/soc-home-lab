@@ -1,0 +1,89 @@
+# TheHive + Cortex + Elasticsearch + MinIO
+# Docker Compose for SOC Home Lab
+version: '3.8'
+
+services:
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.15.0
+    container_name: thehive_elasticsearch
+    restart: unless-stopped
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - "ES_JAVA_OPTS=-Xms1g -Xmx1g"
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+    volumes:
+      - es_data:/usr/share/elasticsearch/data
+    ports:
+      - "9200:9200"
+    networks:
+      - thehive_network
+
+  minio:
+    image: minio/minio:latest
+    container_name: thehive_minio
+    restart: unless-stopped
+    environment:
+      - MINIO_ROOT_USER=thehive
+      - MINIO_ROOT_PASSWORD=ThHiveMinio123!
+    command: server /data --console-address ":9001"
+    volumes:
+      - minio_data:/data
+    ports:
+      - "9001:9001"
+    networks:
+      - thehive_network
+
+  cortex:
+    image: thehiveproject/cortex:4.1.8
+    container_name: cortex
+    restart: unless-stopped
+    ports:
+      - "9001:9001"
+    environment:
+      - ES_HOSTS=http://elasticsearch:9200
+      - PLAY_HTTP_SECRET_KEY=CortexLabSecret2024Xyz!
+      - PLAY_HTTPPORT=9001
+    volumes:
+      - cortex_data:/data
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+    networks:
+      - thehive_network
+
+  thehive:
+    image: thehiveproject/thehive:4.1.6
+    container_name: thehive
+    restart: unless-stopped
+    ports:
+      - "9000:9000"
+    environment:
+      - PLAY_HTTP_SECRET_KEY=TheHiveLabSecret2024Xyz!
+      - PLAY_HTTPPORT=9000
+      - DB_PROVIDER=elasticsearch
+      - DB_HOSTS=http://elasticsearch:9200
+      - MINIO_ENDPOINT=minio
+      - MINIO_ACCESS_KEY=thehive
+      - MINIO_SECRET_KEY=ThHiveMinio123!
+      - CORTEX_KEY=cortex_lab_key_2024
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+      minio:
+        condition: service_started
+    networks:
+      - thehive_network
+
+volumes:
+  es_data:
+  minio_data:
+  cortex_data:
+
+networks:
+  thehive_network:
+    driver: bridge
+    name: thehive_network

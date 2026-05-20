@@ -1,0 +1,70 @@
+vars:
+  address: 192.168.56.0/24
+  interface: eth0
+
+engine:
+  - init:
+      - suricata-update
+  - load-reqs:
+      - /var/lib/suricata/rules/suricata.rules
+  - address-group:
+      - HOME_NET: 192.168.56.0/24
+      - EXTERNAL_NET: !$HOME_NET
+      - HTTP_PORTS: 80,443,8080,8443
+      - DNS_PORTS: 53
+      - SMTP_PORTS: 25,465,587
+      - SSH_PORTS: 22
+      - SURICATA_ALERT: any
+
+output:
+  - eve-log:
+      enabled: yes
+      filename: eve.json
+      types:
+        - alert:
+            enabled: yes
+            metadata: yes
+        - http:
+            enabled: yes
+        - dns:
+            enabled: yes
+        - tls:
+            enabled: yes
+        - files:
+            enabled: yes
+        - smtp:
+            enabled: yes
+        - ssh:
+            enabled: yes
+        - stats:
+            enabled: yes
+            type: json
+            totals: yes
+            threads: yes
+        - flow:
+            enabled: yes
+
+af-packet:
+  - interface: eth0
+    threads: auto
+    ring-size: 2048
+    use-mmap: yes
+
+app-layer:
+  protocols:
+    http:
+      enabled: yes
+    tls:
+      enabled: yes
+    smtp:
+      enabled: yes
+    ssh:
+      enabled: yes
+    dns:
+      enabled: yes
+      detection-ports:
+        dp: 53
+
+logging:
+  default-log-level: notice
+  global-classification: preserve

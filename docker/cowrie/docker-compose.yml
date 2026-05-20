@@ -1,0 +1,77 @@
+# Cowrie SSH/Telnet Honeypot
+# Docker Compose for SOC Home Lab
+version: '3.8'
+
+services:
+  cowrie:
+    image: cowrie/cowrie:latest
+    container_name: cowrie
+    restart: unless-stopped
+    ports:
+      - "2222:2222"
+      - "2223:2223"
+    environment:
+      - Cowrie_PIDFILE=/cowrie/cowrie-master/cowrie.pid
+      - COWRIE_CFG=/cowrie/cowrie-master/etc/cowrie.cfg.d/
+    volumes:
+      - cowrie_logs:/cowrie/cowrie-master/var/log/cowrie
+      - cowrie_downloads:/cowrie/cowrie-master/var/lib/cowrie/downloads
+      - cowrie_json:/cowrie/cowrie-master/var/lib/cowrie/dist/src/cowrie_json
+    networks:
+      - cowrie_network
+
+  # Optional: Cowrie with MySQL backend for session logging
+  cowrie_mysql:
+    image: cowrie/cowrie:latest-mysql
+    container_name: cowrie_mysql
+    restart: unless-stopped
+    environment:
+      - MYSQL_HOST=cowrie_db
+      - MYSQL_USER=cowrie
+      - MYSQL_PASS=CowrieLabDBPass123!
+      - MYSQL_DB=cowrie
+    ports:
+      - "2222:2222"
+      - "2223:2223"
+    depends_on:
+      cowrie_db:
+        condition: service_healthy
+    volumes:
+      - cowrie_logs:/cowrie/cowrie-master/var/log/cowrie
+      - cowrie_downloads:/cowrie/cowrie-master/var/lib/cowrie/downloads
+    networks:
+      - cowrie_network
+    profiles:
+      - mysql
+
+  cowrie_db:
+    image: mysql:8.0
+    container_name: cowrie_db
+    restart: unless-stopped
+    environment:
+      - MYSQL_ROOT_PASSWORD=CowrieRootPass123!
+      - MYSQL_DATABASE=cowrie
+      - MYSQL_USER=cowrie
+      - MYSQL_PASS=CowrieLabDBPass123!
+    volumes:
+      - cowrie_db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - cowrie_network
+    profiles:
+      - mysql
+
+volumes:
+  cowrie_logs:
+  cowrie_downloads:
+  cowrie_json:
+  cowrie_db_data:
+
+networks:
+  cowrie_network:
+    driver: bridge
+    name: cowrie_network

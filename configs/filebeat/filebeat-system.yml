@@ -1,0 +1,44 @@
+# Filebeat configuration for system logs
+filebeat.inputs:
+  - type: log
+    enabled: true
+    paths:
+      - /var/log/auth.log
+    fields:
+      log.type: auth
+      service: system
+    fields_under_root: true
+
+  - type: log
+    enabled: true
+    paths:
+      - /var/log/syslog
+    fields:
+      log.type: syslog
+      service: system
+    fields_under_root: true
+
+  - type: log
+    enabled: true
+    paths:
+      - /var/log/secure
+    fields:
+      log.type: secure
+      service: system
+    fields_under_root: true
+
+output.elasticsearch:
+  hosts: ["localhost:9200"]
+  username: elastic
+  password: ElasticPass123!
+  ssl.enabled: false
+
+setup.kibana:
+  host: "localhost:5601"
+
+setup.ilm.enabled: false
+
+processors:
+  - add_host_metadata: ~
+  - add_process_metadata: ~
+  - add_cloud_metadata: ~

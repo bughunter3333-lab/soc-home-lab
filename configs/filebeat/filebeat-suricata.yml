@@ -1,0 +1,35 @@
+# Filebeat configuration for Suricata EVE JSON logs
+filebeat.inputs:
+  - type: log
+    enabled: true
+    paths:
+      - /var/log/suricata/eve.json
+    json.keys_under_root: true
+    json.add_error_key: true
+    json.overwrite_keys: true
+    json.expand_cdot_variables: true
+    fields:
+      log.type: suricata
+      service: ids
+    fields_under_root: true
+
+output.elasticsearch:
+  hosts: ["localhost:9200"]
+  username: elastic
+  password: ElasticPass123!
+  ssl.enabled: false
+
+setup.kibana:
+  host: "localhost:5601"
+
+setup.ilm.enabled: false
+setup.template.name: "suricata-soc-lab"
+setup.template.pattern: "suricata-soc-lab-*"
+
+processors:
+  - drop_event:
+      when:
+        not:
+          contains:
+            event.kind: alert
+  - add_host_metadata: ~

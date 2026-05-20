@@ -1,0 +1,21 @@
+server.host: "127.0.0.1"
+server.port: 5601
+server.publicBaseUrl: http://localhost:5601
+elasticsearch.hosts: ["https://localhost:9200"]
+elasticsearch.username: elastic
+elasticsearch.password: ElasticPass123!
+elasticsearch.ssl.verificationMode: none
+elasticsearch.requestHeadersWhitelist:
+  - authorization
+  - kbn-xsrf
+  - kibana redesign feature
+  - x-screenshot-error
+xpack.security.enabled: true
+xpack.security.loginScheme: basic
+monitoring.ui.container.elasticsearch.enabled: true
+ops.cGroupOverrides.cpuPath: /sys/fs/cgroup/cpu,cpuacct
+ops.cGroupOverrides.cpuAcctPath: /sys/fs/cgroup/cpu,cpuacct
+newsfeed.enabled: false
+telemetry.optIn: false
+telemetry.enabled: false
+migrations.skip: true

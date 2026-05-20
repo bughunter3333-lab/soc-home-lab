@@ -1,0 +1,102 @@
+# Shuffle SOAR - Open Source Security Orchestration
+# Docker Compose for SOC Home Lab
+version: '3.8'
+
+services:
+  shuffle-shuffler:
+    image: shuffler/shuffler:latest
+    container_name: shuffle_shuffler_1
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - SHUFFLE_MONGOS=mongodb://shuffle_mongo:27017
+      - SHUFFLE_REDIS=redis://shuffle_redis:6379
+      - SHUFFLE_ES_HOSTS=http://shuffle_elasticsearch:9200
+      - SHUFFLE_MINIO_ENDPOINT=shuffle_minio
+      - SHUFFLE_MINIO_ACCESS_KEY=shuffle
+      - SHUFFLE_MINIO_SECRET_KEY=ShuffleMinioPass123!
+      - SHUFFLE_ADMIN_USERNAME=admin
+      - SHUFFLE_ADMIN_PASSWORD=ShufflePass123!
+      - SHUFFLE_APP_SECRET=ShuffleAppSecret2024Xyz!
+    volumes:
+      - shuffler_data:/shuffle
+      - shuffler_apps:/shuffle-apps
+    depends_on:
+      shuffle_mongo:
+        condition: service_healthy
+      shuffle_redis:
+        condition: service_started
+    networks:
+      - shuffle_network
+
+  shuffle_mongo:
+    image: mongo:6.0
+    container_name: shuffle_mongo
+    restart: unless-stopped
+    environment:
+      - MONGO_INITDB_ROOT_USERNAME=shuffle
+      - MONGO_INITDB_ROOT_PASSWORD=ShuffleMongoPass123!
+      - MONGO_INITDB_DATABASE=shuffle
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - shuffle_network
+
+  shuffle_redis:
+    image: redis:7-alpine
+    container_name: shuffle_redis
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_data:/data
+    networks:
+      - shuffle_network
+
+  shuffle_elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.15.0
+    container_name: shuffle_elasticsearch
+    restart: unless-stopped
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - "ES_JAVA_OPTS=-Xms512m -Xmx512m"
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+    volumes:
+      - shuffle_es_data:/usr/share/elasticsearch/data
+    networks:
+      - shuffle_network
+
+  shuffle_minio:
+    image: minio/minio:latest
+    container_name: shuffle_minio
+    restart: unless-stopped
+    environment:
+      - MINIO_ROOT_USER=shuffle
+      - MINIO_ROOT_PASSWORD=ShuffleMinioPass123!
+    command: server /data --console-address ":9001"
+    volumes:
+      - shuffle_minio_data:/data
+    networks:
+      - shuffle_network
+
+volumes:
+  shuffler_data:
+  shuffler_apps:
+  mongo_data:
+  redis_data:
+  shuffle_es_data:
+  shuffle_minio_data:
+
+networks:
+  shuffle_network:
+    driver: bridge
+    name: shuffle_network
